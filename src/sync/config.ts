@@ -4,8 +4,8 @@
  * Values can also come from EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY at build time.
  */
 const FALLBACK = {
-  url: '',
-  anonKey: '',
+  url: 'https://wtxjmrwiyhrrbbcaxxru.supabase.co',
+  anonKey: 'sb_publishable_Pzq3omG-u5b8o-w-ATCg-g_HtdXKA7z',
 };
 
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || FALLBACK.url;
