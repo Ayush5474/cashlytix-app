@@ -37,6 +37,7 @@ export default function RootLayout() {
           <Stack.Screen name="friend-form" options={sheet} />
           <Stack.Screen name="group-form" options={sheet} />
           <Stack.Screen name="settle" options={sheet} />
+          <Stack.Screen name="topup" options={sheet} />
           <Stack.Screen name="recurring-form" options={sheet} />
           <Stack.Screen name="upgrade" options={sheet} />
           <Stack.Screen name="auth" options={sheet} />

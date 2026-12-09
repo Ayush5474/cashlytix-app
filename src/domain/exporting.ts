@@ -1,3 +1,4 @@
+import { ACCOUNT_TYPE_LABEL } from './defaults';
 import type { Account, Category, Friend, Frequency, Group, RecurringRule, Transaction } from './types';
 
 export interface BackupData {
@@ -24,10 +25,11 @@ export function toCSV(
   friends: Friend[],
 ): string {
   const acct = new Map(accounts.map((a) => [a.id, a.name]));
+  const kind = new Map(accounts.map((a) => [a.id, ACCOUNT_TYPE_LABEL[a.type]]));
   const cat = new Map(categories.map((c) => [c.id, c.name]));
   const fr = new Map(friends.map((f) => [f.id, f.name]));
   const header = [
-    'Date', 'Type', 'Amount', 'Category', 'Account', 'To account', 'Note',
+    'Date', 'Type', 'Amount', 'Category', 'From account', 'To account', 'From account type', 'To account type', 'Note',
     'Payment method', 'Need/Want', 'Your share', 'Paid by', 'Friend',
   ];
   const rows = [...transactions]
@@ -40,6 +42,8 @@ export function toCSV(
         t.categoryId ? (cat.get(t.categoryId) ?? '') : '',
         acct.get(t.accountId) ?? '',
         t.toAccountId ? (acct.get(t.toAccountId) ?? '') : '',
+        kind.get(t.accountId) ?? '',
+        t.toAccountId ? (kind.get(t.toAccountId) ?? '') : '',
         t.description ?? '',
         t.paymentMethod ?? '',
         t.needWant ?? '',

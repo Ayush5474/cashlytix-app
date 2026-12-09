@@ -46,6 +46,8 @@ interface Data {
 }
 
 interface Actions {
+  /** Account chosen in the filter chips: null means all accounts. Lives for this session only. */
+  setAccountFilter: (id: string | null) => void;
   addAccount: (a: Omit<Account, 'id' | 'createdAt'>) => string;
   updateAccount: (id: string, patch: Partial<Omit<Account, 'id' | 'createdAt'>>) => void;
   /** Returns false (and does nothing) when the account is still in use. */
@@ -83,7 +85,7 @@ interface Actions {
   resetAll: () => void;
 }
 
-type State = Data & Actions;
+type State = Data & Actions & { accountFilter: string | null };
 
 const now = () => new Date().toISOString();
 
@@ -127,6 +129,8 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       ...initial,
+      accountFilter: null,
+      setAccountFilter: (id) => set({ accountFilter: id }),
 
       addAccount: (a) => {
         const id = uid();
@@ -146,6 +150,7 @@ export const useStore = create<State>()(
           accounts: s.accounts.filter((a) => a.id !== id),
           deleted: withTombstones(s.deleted, 'account', [id]),
           lastAccountId: s.lastAccountId === id ? undefined : s.lastAccountId,
+          accountFilter: s.accountFilter === id ? null : s.accountFilter,
         }));
         return true;
       },

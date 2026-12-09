@@ -19,13 +19,18 @@ export const DEFAULT_CATEGORIES: Category[] = [
 export const INVESTMENT_CATEGORY_ID = 'investment';
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
-  checking: 'Checking',
+  checking: 'Bank',
   saving: 'Saving',
   investment: 'Investment',
   cash: 'Cash',
   wallet: 'Wallet',
   credit_card: 'Credit card',
 };
+
+/** Types offered when adding an account. Older 'saving' and 'investment' accounts keep working. */
+export const ACCOUNT_TYPE_CHOICES: AccountType[] = ['checking', 'wallet', 'cash', 'credit_card'];
+
+export const DEFAULT_LOW_BALANCE = 30000;
 
 export const ACCOUNT_TYPES: AccountType[] = [
   'checking',

@@ -39,7 +39,7 @@ export function TransactionRow({ txn, swipe = true }: { txn: Transaction; swipe?
     amount = txn.amount;
     sign = received ? 1 : -1;
   } else if (txn.type === 'transfer') {
-    title = `${account ?? '?'} → ${toAccount ?? '?'}`;
+    title = `⇄ ${account ?? '?'} → ${toAccount ?? '?'}`;
     sub = txn.description ?? 'Transfer';
     amount = txn.amount;
     sign = 0;

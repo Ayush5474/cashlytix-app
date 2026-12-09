@@ -16,6 +16,10 @@ export interface Account {
   openingBalance: number;
   /** Whether this account counts toward the Dashboard "Total Balance". */
   includeInTotal: boolean;
+  /** Wallets only: show a banner when the balance drops below the threshold. */
+  lowBalanceAlert?: boolean;
+  /** Paise. Defaults to ₹300 when the alert is on. */
+  lowBalanceThreshold?: number;
   createdAt: string;
   /** Last change, ISO time. Used to merge edits made on different devices. */
   updatedAt?: string;

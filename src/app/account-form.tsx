@@ -2,11 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL } from '@/domain/defaults';
+import { ACCOUNT_TYPE_CHOICES, ACCOUNT_TYPE_LABEL, DEFAULT_LOW_BALANCE } from '@/domain/defaults';
 import { parseAmountToPaise } from '@/domain/money';
 import type { AccountType } from '@/domain/types';
 import { useStore } from '@/store/useStore';
 import { Button, Chip, Field, Label, Row, Sheet, T, Wrap, closeSheet } from '@/ui/components';
+import { AccountIcon } from '@/ui/AccountUi';
 import { useTheme } from '@/ui/theme';
 
 export default function AccountForm() {
@@ -22,6 +23,8 @@ export default function AccountForm() {
   const [type, setType] = useState<AccountType>(editing?.type ?? 'checking');
   const [opening, setOpening] = useState(editing ? String(editing.openingBalance / 100) : '');
   const [include, setInclude] = useState(editing?.includeInTotal ?? true);
+  const [alertOn, setAlertOn] = useState(editing?.lowBalanceAlert ?? false);
+  const [threshold, setThreshold] = useState(String((editing?.lowBalanceThreshold ?? DEFAULT_LOW_BALANCE) / 100));
   const [error, setError] = useState<string | null>(null);
 
   const save = () => {
@@ -30,7 +33,14 @@ export default function AccountForm() {
     if (accounts.some((a) => a.id !== editing?.id && a.name.toLowerCase() === trimmed.toLowerCase())) {
       return setError('You already have an account with this name.');
     }
-    const data = { name: trimmed, type, openingBalance: parseAmountToPaise(opening), includeInTotal: include };
+    const data = {
+      name: trimmed,
+      type,
+      openingBalance: parseAmountToPaise(opening),
+      includeInTotal: include,
+      lowBalanceAlert: type === 'wallet' ? alertOn : undefined,
+      lowBalanceThreshold: type === 'wallet' && alertOn ? parseAmountToPaise(threshold) || DEFAULT_LOW_BALANCE : undefined,
+    };
     if (editing) updateAccount(editing.id, data);
     else addAccount(data);
     closeSheet();
@@ -46,9 +56,12 @@ export default function AccountForm() {
     <Sheet title={editing ? 'Edit account' : 'New account'} onClose={closeSheet} footer={<Button label={editing ? 'Save changes' : 'Add account'} onPress={save} testID="save-account" />}>
       <Field testID="account-name" label="Name" value={name} onChangeText={setName} placeholder="e.g. Salary account" />
       <View style={{ gap: 8 }}>
-        <Label>Type</Label>
+        <Row>
+          <AccountIcon type={type} size={32} />
+          <Label>Type</Label>
+        </Row>
         <Wrap>
-          {ACCOUNT_TYPES.map((x) => (
+          {(editing && !ACCOUNT_TYPE_CHOICES.includes(editing.type) ? [editing.type, ...ACCOUNT_TYPE_CHOICES] : ACCOUNT_TYPE_CHOICES).map((x) => (
             <Chip key={x} testID={`type-${x}`} label={ACCOUNT_TYPE_LABEL[x]} selected={type === x} onPress={() => setType(x)} />
           ))}
         </Wrap>
@@ -70,6 +83,22 @@ export default function AccountForm() {
         </View>
         <Switch value={include} onValueChange={setInclude} trackColor={{ true: t.primary }} />
       </Row>
+      {type === 'wallet' && (
+        <View style={{ gap: 12 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <T weight="700">Low balance alert</T>
+              <T size={13} color={t.muted}>
+                Show a reminder on Home when this wallet runs low.
+              </T>
+            </View>
+            <Switch testID="low-alert" value={alertOn} onValueChange={setAlertOn} trackColor={{ true: t.primary }} />
+          </Row>
+          {alertOn && (
+            <Field testID="low-threshold" label="Alert below (₹)" value={threshold} onChangeText={setThreshold} keyboardType="decimal-pad" placeholder="300" />
+          )}
+        </View>
+      )}
       {error && <T color={t.expense} weight="600">{error}</T>}
       {editing && <Button label="Delete account" variant="danger" onPress={remove} />}
     </Sheet>

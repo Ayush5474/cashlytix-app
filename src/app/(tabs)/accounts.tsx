@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ACCOUNT_TYPE_LABEL } from '@/domain/defaults';
+import { AccountIcon } from '@/ui/AccountUi';
 import { accountBalance, isLiability, totalBalance } from '@/domain/ledger';
 import { formatINR } from '@/domain/money';
 import { useStore } from '@/store/useStore';
@@ -44,10 +45,11 @@ export default function Accounts() {
             <Reveal key={a.id} index={i}>
               <Pressy
                 testID={`account-${a.name}`}
-                onPress={() => router.push({ pathname: '/account-form', params: { id: a.id } })}
+                onPress={() => router.push({ pathname: '/account/[id]', params: { id: a.id } })}
                 scaleTo={0.985}>
                 <Card style={{ opacity: a.includeInTotal ? 1 : 0.6 }}>
                   <Row style={{ justifyContent: 'space-between' }}>
+                    <AccountIcon type={a.type} />
                     <View style={{ gap: 2, flex: 1 }}>
                       <T weight="800" size={16}>
                         {a.name}
@@ -68,6 +70,16 @@ export default function Accounts() {
                       )}
                     </View>
                   </Row>
+                  {a.type === 'wallet' && (
+                    <Pressy
+                      testID={`topup-${a.name}`}
+                      onPress={() => router.push({ pathname: '/topup', params: { walletId: a.id } })}
+                      style={{ alignSelf: 'flex-start', backgroundColor: t.primarySoft, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
+                      <T weight="800" color={t.primary}>
+                        Top up
+                      </T>
+                    </Pressy>
+                  )}
                 </Card>
               </Pressy>
             </Reveal>
