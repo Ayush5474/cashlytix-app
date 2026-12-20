@@ -157,12 +157,29 @@ export default function Dashboard() {
     return (
       <Screen header={<Header title="Cashlytix" />}>
         <Empty
-          title="Welcome to Cashlytix"
-          hint="Add an account (cash, bank, wallet or card) and start logging expenses in a few taps."
+          title="Add where your money is"
+          hint="e.g. Salary bank account, Amazon Pay, cash in hand"
           action={
             <View style={{ gap: 10, alignSelf: "stretch" }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+                {(
+                  [
+                    ["checking", "Bank"],
+                    ["wallet", "Wallet"],
+                    ["cash", "Cash"],
+                    ["credit_card", "Card"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <Chip
+                    key={k}
+                    testID={`onboard-${label}`}
+                    label={label}
+                    onPress={() => router.push({ pathname: "/account-form", params: { type: k } })}
+                  />
+                ))}
+              </View>
               <Button
-                label="Add your first account"
+                label="+ Add bank / wallet"
                 onPress={() => router.push("/account-form")}
                 testID="first-account"
               />

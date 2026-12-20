@@ -65,6 +65,8 @@ export interface Transaction {
   /** Settlements only: the friend money was received from or paid to. */
   friendId?: string;
   settleDirection?: 'received' | 'paid';
+  /** Settlements only: the group this payment belongs to. Older settle ups without it are matched by member. */
+  groupId?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -80,6 +82,9 @@ export interface SplitInfo {
 export interface Friend {
   id: string;
   name: string;
+  /** Optional contact details, kept so the friend can be linked to their own login later. */
+  phone?: string;
+  email?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -88,6 +93,8 @@ export interface Group {
   id: string;
   name: string;
   memberIds: string[];
+  /** Expenses paid from this account are attached to the group automatically. */
+  linkedAccountId?: string;
   createdAt: string;
   updatedAt?: string;
 }

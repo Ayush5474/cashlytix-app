@@ -54,12 +54,12 @@ export default function More() {
               </T>
             </View>
             <Button testID="sync-now" variant="soft" label="Sync now" onPress={() => void syncNow()} />
-            <Button testID="sign-out" variant="danger" label="Sign out" onPress={() => void signOut()} />
+            <Button testID="sign-out" variant="danger" label="Log out" onPress={() => void signOut()} />
           </>
         ) : (
           <>
-            <T color={t.muted}>Sign in to back up your data and use it on your phone and the website.</T>
-            <Button testID="open-auth" label={sync.loading ? 'Checking…' : 'Sign in or create account'} disabled={sync.loading} onPress={() => router.push('/auth')} />
+            <T color={t.muted}>Log in to back up your data and use it on your phone and the website.</T>
+            <Button testID="open-auth" label={sync.loading ? 'Checking…' : 'Log in or sign up'} disabled={sync.loading} onPress={() => router.push('/auth')} />
           </>
         )}
       </Card>

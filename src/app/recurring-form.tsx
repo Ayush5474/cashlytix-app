@@ -56,8 +56,8 @@ export default function RecurringForm() {
     <Sheet title="New recurring entry" onClose={closeSheet} footer={<Button testID="save-recurring" label="Save" onPress={save} />}>
       {accounts.length === 0 ? (
         <View style={{ gap: 10 }}>
-          <T color={t.muted}>Add an account first.</T>
-          <Button label="Add account" onPress={() => router.push('/account-form')} />
+          <T color={t.muted}>Add a bank, wallet or cash first.</T>
+          <Button label="+ Add bank / wallet" onPress={() => router.push('/account-form')} />
         </View>
       ) : (
         <>

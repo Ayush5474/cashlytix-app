@@ -496,12 +496,15 @@ export function Sheet({
   children,
   right,
   footer,
+  overlay,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   right?: ReactNode;
   footer?: ReactNode;
+  /** Drawn above the sheet, e.g. a confirmation. */
+  overlay?: ReactNode;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -554,6 +557,7 @@ export function Sheet({
           </View>
         )}
       </Animated.View>
+      {overlay}
     </View>
   );
 }

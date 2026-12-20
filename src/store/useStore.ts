@@ -59,11 +59,12 @@ interface Actions {
   deleteTransaction: (id: string) => Transaction | undefined;
   restoreTransaction: (t: Transaction) => void;
 
-  addFriend: (name: string) => string;
+  addFriend: (name: string, contact?: { phone?: string; email?: string }) => string;
+  updateFriend: (id: string, patch: Partial<Pick<Friend, 'name' | 'phone' | 'email'>>) => void;
   /** False when the friend still appears in any transaction. */
   deleteFriend: (id: string) => boolean;
-  addGroup: (name: string, memberIds: string[]) => string;
-  updateGroup: (id: string, patch: Partial<Pick<Group, 'name' | 'memberIds'>>) => void;
+  addGroup: (name: string, memberIds: string[], linkedAccountId?: string) => string;
+  updateGroup: (id: string, patch: Partial<Pick<Group, 'name' | 'memberIds' | 'linkedAccountId'>>) => void;
   deleteGroup: (id: string) => void;
 
   addCategory: (name: string, group: Category['group']) => string;
@@ -151,6 +152,7 @@ export const useStore = create<State>()(
           deleted: withTombstones(s.deleted, 'account', [id]),
           lastAccountId: s.lastAccountId === id ? undefined : s.lastAccountId,
           accountFilter: s.accountFilter === id ? null : s.accountFilter,
+          groups: s.groups.map((g) => (g.linkedAccountId === id ? { ...g, linkedAccountId: undefined, updatedAt: now() } : g)),
         }));
         return true;
       },
@@ -195,15 +197,21 @@ export const useStore = create<State>()(
           return { transactions: [...s.transactions, { ...t, updatedAt: now() }], deleted };
         }),
 
-      addFriend: (name) => {
+      addFriend: (name, contact) => {
         const clean = name.trim();
         const existing = get().friends.find((f) => f.name.toLowerCase() === clean.toLowerCase());
         if (existing) return existing.id;
         const id = uid();
         const at = now();
-        set((s) => ({ friends: [...s.friends, { id, name: clean, createdAt: at, updatedAt: at }] }));
+        set((s) => ({ friends: [
+            ...s.friends,
+            { id, name: clean, phone: contact?.phone?.trim() || undefined, email: contact?.email?.trim() || undefined, createdAt: at, updatedAt: at },
+          ],
+        }));
         return id;
       },
+      updateFriend: (id, patch) =>
+        set((s) => ({ friends: s.friends.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: now() } : f)) })),
       deleteFriend: (id) => {
         const used = get().transactions.some(
           (t) => t.friendId === id || (t.split && (t.split.payer === id || id in t.split.shares)),
@@ -219,10 +227,10 @@ export const useStore = create<State>()(
         }));
         return true;
       },
-      addGroup: (name, memberIds) => {
+      addGroup: (name, memberIds, linkedAccountId) => {
         const id = uid();
         const at = now();
-        set((s) => ({ groups: [...s.groups, { id, name: name.trim(), memberIds, createdAt: at, updatedAt: at }] }));
+        set((s) => ({ groups: [...s.groups, { id, name: name.trim(), memberIds, linkedAccountId, createdAt: at, updatedAt: at }] }));
         return id;
       },
       updateGroup: (id, patch) =>

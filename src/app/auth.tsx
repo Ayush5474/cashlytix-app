@@ -32,21 +32,21 @@ export default function Auth() {
       if (r.error) setError(r.error);
       else if (r.needsConfirm) {
         setMode('in');
-        setNotice('Account created. Check your email, confirm it, then sign in here.');
+        setNotice('You are signed up. Check your email, confirm it, then log in here.');
       } else closeSheet();
     }
   };
 
   return (
     <Sheet
-      title="Cloud sync"
+      title="Your profile"
       onClose={closeSheet}
-      footer={<Button testID="auth-submit" label={busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'} onPress={submit} disabled={busy} />}>
-      <T color={t.muted}>Sign in to keep your data safe in the cloud and the same on your phone and the website.</T>
+      footer={<Button testID="auth-submit" label={busy ? 'Please wait…' : mode === 'in' ? 'Log in' : 'Sign up'} onPress={submit} disabled={busy} />}>
+      <T color={t.muted}>Log in to keep your data safe in the cloud and the same on your phone and the website.</T>
       <Segmented
         options={[
-          { id: 'in' as Mode, label: 'Sign in' },
-          { id: 'up' as Mode, label: 'Create account' },
+          { id: 'in' as Mode, label: 'Log in' },
+          { id: 'up' as Mode, label: 'Sign up' },
         ]}
         value={mode}
         onChange={setMode}

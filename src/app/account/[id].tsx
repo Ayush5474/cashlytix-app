@@ -14,6 +14,7 @@ import {
 } from '@/domain/accountInsights';
 import { todayISO } from '@/domain/dates';
 import { ACCOUNT_TYPE_LABEL } from '@/domain/defaults';
+import { isOverdrawn } from '@/domain/groups';
 import { accountBalance, isLiability } from '@/domain/ledger';
 import { formatINR } from '@/domain/money';
 import { effectiveExpense } from '@/domain/split';
@@ -110,6 +111,7 @@ export default function AccountInsights() {
 
   const balance = accountBalance(account, transactions);
   const isWallet = account.type === 'wallet';
+  const over = isOverdrawn(account, transactions);
   const liability = isLiability(account.type);
   const nwsTotal = nws.need + nws.want + nws.saved;
   const canNext = month < thisMonth;
@@ -136,10 +138,17 @@ export default function AccountInsights() {
               <T size={13} color={t.muted}>
                 {liability ? 'Amount owed' : 'Balance'}
               </T>
-              <T size={28} weight="800" style={{ letterSpacing: -0.5 }} testID="insight-balance" color={liability && balance > 0 ? t.expense : t.text}>
+              <T size={28} weight="800" style={{ letterSpacing: -0.5 }} testID="insight-balance" color={(liability && balance > 0) || over ? t.expense : t.text}>
                 {formatINR(balance)}
               </T>
             </View>
+            {over && (
+              <View style={{ backgroundColor: t.expense, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <T size={11} weight="800" color={t.onPrimary}>
+                  Overdrawn
+                </T>
+              </View>
+            )}
             {isWallet && (
               <Pressable
                 testID="insight-topup"

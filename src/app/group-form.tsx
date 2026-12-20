@@ -10,6 +10,7 @@ export default function GroupForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const t = useTheme();
   const friends = useStore((s) => s.friends);
+  const accounts = useStore((s) => s.accounts);
   const groups = useStore((s) => s.groups);
   const addGroup = useStore((s) => s.addGroup);
   const updateGroup = useStore((s) => s.updateGroup);
@@ -18,6 +19,7 @@ export default function GroupForm() {
   const editing = groups.find((g) => g.id === id);
   const [name, setName] = useState(editing?.name ?? '');
   const [members, setMembers] = useState<string[]>(editing?.memberIds ?? []);
+  const [linked, setLinked] = useState<string | undefined>(editing?.linkedAccountId);
   const [error, setError] = useState<string | null>(null);
 
   const toggle = (fid: string) => setMembers((cur) => (cur.includes(fid) ? cur.filter((x) => x !== fid) : [...cur, fid]));
@@ -25,8 +27,8 @@ export default function GroupForm() {
   const save = () => {
     if (!name.trim()) return setError('Give the group a name.');
     if (members.length === 0) return setError('Pick at least one friend.');
-    if (editing) updateGroup(editing.id, { name: name.trim(), memberIds: members });
-    else addGroup(name, members);
+    if (editing) updateGroup(editing.id, { name: name.trim(), memberIds: members, linkedAccountId: linked });
+    else addGroup(name, members, linked);
     closeSheet();
   };
 
@@ -48,6 +50,20 @@ export default function GroupForm() {
           </Wrap>
         )}
       </View>
+      {accounts.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Label>Linked account (optional)</Label>
+          <Wrap>
+            <Chip testID="linked-none" label="None" selected={!linked} onPress={() => setLinked(undefined)} />
+            {accounts.map((a) => (
+              <Chip key={a.id} testID={`linked-${a.name}`} label={a.name} selected={linked === a.id} onPress={() => setLinked(a.id)} />
+            ))}
+          </Wrap>
+          <T size={13} color={t.muted}>
+            Everything you pay from this account is added to the group. Spends that are not split show as Personal and only count in your trip cost.
+          </T>
+        </View>
+      )}
       {error && <T color={t.expense} weight="600">{error}</T>}
       {editing && (
         <Button

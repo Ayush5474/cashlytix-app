@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ACCOUNT_TYPE_LABEL } from '@/domain/defaults';
 import { AccountIcon } from '@/ui/AccountUi';
+import { isOverdrawn } from '@/domain/groups';
 import { accountBalance, isLiability, totalBalance } from '@/domain/ledger';
 import { formatINR } from '@/domain/money';
 import { useStore } from '@/store/useStore';
@@ -19,7 +20,7 @@ export default function Accounts() {
   const total = useCountUp(totalBalance(accounts, transactions));
 
   return (
-    <Screen header={<Header title="Accounts" />}>
+    <Screen header={<Header title="Accounts" subtitle="Your banks, wallets & cash" />}>
       <Reveal>
         <View style={{ gap: 4 }}>
           <T size={14} weight="600" color={t.muted}>
@@ -34,13 +35,14 @@ export default function Accounts() {
         </View>
       </Reveal>
 
-      <SectionTitle>Your accounts</SectionTitle>
+      <SectionTitle>Your banks, wallets & cash</SectionTitle>
       {accounts.length === 0 ? (
-        <Empty title="No accounts yet" hint="Add cash, a bank account, a wallet or a credit card." />
+        <Empty title="Add where your money is" hint="e.g. Salary bank account, Amazon Pay, cash in hand" />
       ) : (
         accounts.map((a, i) => {
           const bal = accountBalance(a, transactions);
           const liability = isLiability(a.type);
+          const over = isOverdrawn(a, transactions);
           return (
             <Reveal key={a.id} index={i}>
               <Pressy
@@ -60,7 +62,7 @@ export default function Accounts() {
                       </T>
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                      <T weight="800" size={18} color={liability && bal > 0 ? t.expense : t.text}>
+                      <T weight="800" size={18} color={(liability && bal > 0) || over ? t.expense : t.text}>
                         {formatINR(bal)}
                       </T>
                       {liability && (
@@ -68,9 +70,16 @@ export default function Accounts() {
                           owed
                         </T>
                       )}
+                      {over && (
+                        <View testID={`overdrawn-${a.name}`} style={{ backgroundColor: t.expense, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+                          <T size={11} weight="800" color={t.onPrimary}>
+                            Overdrawn
+                          </T>
+                        </View>
+                      )}
                     </View>
                   </Row>
-                  {a.type === 'wallet' && (
+                  {(a.type === 'wallet' || over) && (
                     <Pressy
                       testID={`topup-${a.name}`}
                       onPress={() => router.push({ pathname: '/topup', params: { walletId: a.id } })}
@@ -87,7 +96,7 @@ export default function Accounts() {
         })
       )}
       <Button
-        label="Add account"
+        label="+ Add bank / wallet"
         testID="add-account"
         onPress={() => guard('accounts', accounts.length, () => router.push('/account-form'))}
       />

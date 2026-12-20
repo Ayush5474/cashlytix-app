@@ -6,11 +6,13 @@ import { addDaysISO, formatDateShort, isValidISO, todayISO } from '@/domain/date
 import { INVESTMENT_CATEGORY_ID, INVESTMENT_KINDS, INVESTMENT_KIND_LABEL, PAYMENT_METHOD_LABEL } from '@/domain/defaults';
 import { formatINR, formatTypedAmount, parseAmountToPaise, pressKey, type PadKey } from '@/domain/money';
 import { categoriesByUsage } from '@/domain/selectors';
+import { overdrawCheck } from '@/domain/groups';
 import { ME, computeShares, type SplitMethod } from '@/domain/split';
 import type { InvestmentKind, NeedWant, NewTransaction, PaymentMethod, TxnType } from '@/domain/types';
 import { useStore } from '@/store/useStore';
 import { Button, Chip, Field, Label, Row, Segmented, Sheet, T, Wrap, closeSheet } from '@/ui/components';
 import { Icon } from '@/ui/Icon';
+import { OverdrawSheet } from '@/ui/OverdrawSheet';
 import { haptic } from '@/ui/motion';
 import { NumberPad } from '@/ui/NumberPad';
 import { showToast } from '@/ui/toast';
@@ -28,7 +30,7 @@ const METHOD_OPTIONS: { id: SplitMethod; label: string }[] = [
 ];
 
 export default function AddTransaction() {
-  const { id, date: dateParam } = useLocalSearchParams<{ id?: string; date?: string }>();
+  const { id, date: dateParam, groupId: groupParam } = useLocalSearchParams<{ id?: string; date?: string; groupId?: string }>();
   const t = useTheme();
 
   const accounts = useStore((s) => s.accounts);
@@ -45,12 +47,14 @@ export default function AddTransaction() {
   const addFriend = useStore((s) => s.addFriend);
 
   const editing = useMemo(() => transactions.find((x) => x.id === id), [transactions, id]);
+  // Opened from inside a group: start with that group, only its members, paid by you.
+  const fromGroup = !editing ? groups.find((g) => g.id === groupParam) : undefined;
   const defaultAccount = accounts.find((a) => a.id === lastAccountId)?.id ?? accounts[0]?.id ?? '';
 
   const [type, setType] = useState<TxnType>(editing && editing.type !== 'settlement' ? editing.type : 'expense');
   const [amountText, setAmountText] = useState(editing ? String(editing.amount / 100) : '');
   const [categoryId, setCategoryId] = useState<string | undefined>(editing?.categoryId);
-  const [accountId, setAccountId] = useState(editing?.accountId || defaultAccount);
+  const [accountId, setAccountId] = useState(editing?.accountId || fromGroup?.linkedAccountId || defaultAccount);
   const [toAccountId, setToAccountId] = useState<string | undefined>(editing?.toAccountId);
   const [description, setDescription] = useState(editing?.description ?? '');
   const [date, setDate] = useState(editing?.date ?? (dateParam && isValidISO(dateParam) ? dateParam : todayISO()));
@@ -61,10 +65,13 @@ export default function AddTransaction() {
   const [error, setError] = useState<string | null>(null);
 
   // Split state
-  const [splitOn, setSplitOn] = useState(!!editing?.split);
+  const [splitOn, setSplitOn] = useState(!!editing?.split || !!fromGroup);
   const [payer, setPayer] = useState(editing?.split?.payer ?? ME);
-  const [people, setPeople] = useState<string[]>(editing?.split ? Object.keys(editing.split.shares) : [ME]);
-  const [groupId, setGroupId] = useState<string | undefined>(editing?.split?.groupId);
+  const [people, setPeople] = useState<string[]>(
+    editing?.split ? Object.keys(editing.split.shares) : fromGroup ? [ME, ...fromGroup.memberIds] : [ME],
+  );
+  const [groupId, setGroupId] = useState<string | undefined>(editing?.split?.groupId ?? fromGroup?.id);
+  const [warn, setWarn] = useState<{ name: string; balance: number } | null>(null);
   const [splitMethod, setSplitMethod] = useState<SplitMethod>(editing?.split ? 'exact' : 'equal');
   const [values, setValues] = useState<Record<string, string>>(
     editing?.split ? Object.fromEntries(Object.entries(editing.split.shares).map(([k, v]) => [k, String(v / 100)])) : {},
@@ -105,6 +112,12 @@ export default function AddTransaction() {
     if (g) setPeople([ME, ...g.memberIds]);
   };
 
+  /** Turning on Split with an account that is linked to a group selects that group. */
+  const preselectLinkedGroup = (forAccount: string) => {
+    const g = groups.find((x) => x.linkedAccountId === forAccount);
+    if (g && !groupId) pickGroup(g.id);
+  };
+
   const submitNewFriend = () => {
     if (!newFriend.trim()) return;
     const fid = addFriend(newFriend);
@@ -112,7 +125,7 @@ export default function AddTransaction() {
     setNewFriend('');
   };
 
-  const save = () => {
+  const save = (skipWarning = false) => {
     if (splitting && shares?.error) return setError(shares.error);
     const effectiveMethod =
       type === 'expense' && !paidByFriend
@@ -134,6 +147,13 @@ export default function AddTransaction() {
       date,
       split: splitting && shares?.shares ? { payer, shares: shares.shares, groupId } : undefined,
     };
+    // Warn, never block: money leaving an account that holds less than the amount.
+    const spendsFromAccount = (type === 'expense' && !paidByFriend) || type === 'transfer';
+    if (!skipWarning && spendsFromAccount) {
+      const over = overdrawCheck(accounts.find((a) => a.id === accountId), transactions, amount, editing?.id);
+      if (over) return setWarn(over);
+    }
+    setWarn(null);
     const err = editing ? updateTransaction(editing.id, draft) : addTransaction(draft);
     if (err) setError(err);
     else {
@@ -170,11 +190,27 @@ export default function AddTransaction() {
           </Pressable>
         ) : undefined
       }
+      overlay={
+        warn ? (
+          <OverdrawSheet
+            name={warn.name}
+            balance={warn.balance}
+            amount={amount}
+            onDismiss={() => setWarn(null)}
+            onChangeAccount={() => setWarn(null)}
+            onTopUp={() => {
+              setWarn(null);
+              router.push({ pathname: '/topup', params: { walletId: accountId } });
+            }}
+            onContinue={() => save(true)}
+          />
+        ) : undefined
+      }
       footer={
         <Button
           testID="save-txn"
           label={amount > 0 ? `Save ${formatINR(amount)}` : 'Save'}
-          onPress={save}
+          onPress={() => save()}
           disabled={amount <= 0}
         />
       }>
@@ -188,8 +224,8 @@ export default function AddTransaction() {
 
       {accounts.length === 0 ? (
         <View style={{ gap: 10 }}>
-          <T color={t.muted}>Add an account first so this money has somewhere to come from.</T>
-          <Button label="Add account" onPress={() => router.push('/account-form')} />
+          <T color={t.muted}>Add where your money is first, like a bank, wallet or cash.</T>
+          <Button label="+ Add bank / wallet" onPress={() => router.push('/account-form')} />
         </View>
       ) : (
         <>
@@ -209,7 +245,11 @@ export default function AddTransaction() {
               <Label>{type === 'income' ? 'Into account' : type === 'transfer' ? 'From account' : 'Paid from'}</Label>
               <Wrap>
                 {accounts.map((a) => (
-                  <Chip key={a.id} testID={`acct-${a.name}`} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} />
+                  <Chip key={a.id} testID={`acct-${a.name}`} label={a.name} selected={accountId === a.id} onPress={() => {
+                      setAccountId(a.id);
+                      if (splitOn) preselectLinkedGroup(a.id);
+                    }}
+                  />
                 ))}
               </Wrap>
             </View>
@@ -245,6 +285,7 @@ export default function AddTransaction() {
               onValueChange={(v) => {
                 haptic('select');
                 setSplitOn(v);
+                if (v) preselectLinkedGroup(accountId);
               }}
               trackColor={{ true: t.primary }}
             />

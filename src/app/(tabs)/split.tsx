@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { formatINR } from '@/domain/money';
-import { friendBalances, groupSummary, splitTotals } from '@/domain/split';
+import { groupOverview } from '@/domain/groups';
+import { friendBalances, splitTotals } from '@/domain/split';
 import { useStore } from '@/store/useStore';
 import { Button, Card, Empty, Header, Pressy, Reveal, Row, Screen, SectionTitle, T } from '@/ui/components';
 import { Icon } from '@/ui/Icon';
@@ -73,7 +74,7 @@ export default function SplitTab() {
         <T color={t.muted}>Make a group for a trip or a flat to see its running total.</T>
       ) : (
         groups.map((g, i) => {
-          const s = groupSummary(transactions, g.id);
+          const s = groupOverview(transactions, g, groups);
           return (
             <Reveal key={g.id} index={i}>
               <Pressy testID={`group-${g.name}`} onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.id } })} scaleTo={0.985}>

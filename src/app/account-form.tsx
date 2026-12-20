@@ -11,7 +11,7 @@ import { AccountIcon } from '@/ui/AccountUi';
 import { useTheme } from '@/ui/theme';
 
 export default function AccountForm() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, type: typeParam } = useLocalSearchParams<{ id?: string; type?: string }>();
   const t = useTheme();
   const accounts = useStore((s) => s.accounts);
   const addAccount = useStore((s) => s.addAccount);
@@ -20,7 +20,7 @@ export default function AccountForm() {
 
   const editing = accounts.find((a) => a.id === id);
   const [name, setName] = useState(editing?.name ?? '');
-  const [type, setType] = useState<AccountType>(editing?.type ?? 'checking');
+  const [type, setType] = useState<AccountType>(editing?.type ?? (ACCOUNT_TYPE_CHOICES.includes(typeParam as AccountType) ? (typeParam as AccountType) : 'checking'));
   const [opening, setOpening] = useState(editing ? String(editing.openingBalance / 100) : '');
   const [include, setInclude] = useState(editing?.includeInTotal ?? true);
   const [alertOn, setAlertOn] = useState(editing?.lowBalanceAlert ?? false);
@@ -53,7 +53,7 @@ export default function AccountForm() {
   };
 
   return (
-    <Sheet title={editing ? 'Edit account' : 'New account'} onClose={closeSheet} footer={<Button label={editing ? 'Save changes' : 'Add account'} onPress={save} testID="save-account" />}>
+    <Sheet title={editing ? 'Edit bank / wallet' : 'Add bank / wallet'} onClose={closeSheet} footer={<Button label={editing ? 'Save changes' : 'Add'} onPress={save} testID="save-account" />}>
       <Field testID="account-name" label="Name" value={name} onChangeText={setName} placeholder="e.g. Salary account" />
       <View style={{ gap: 8 }}>
         <Row>
