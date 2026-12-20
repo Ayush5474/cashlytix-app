@@ -52,6 +52,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.faint,
         tabBarPosition: desktop ? 'left' : 'bottom',

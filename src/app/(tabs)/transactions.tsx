@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import type { TxnType } from '@/domain/types';
@@ -26,7 +27,16 @@ export default function Activity() {
   const accounts = useStore((s) => s.accounts);
   const friends = useStore((s) => s.friends);
 
+  const { find } = useLocalSearchParams<{ find?: string }>();
+  const searchRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [view, setView] = useState<'list' | 'calendar'>('list');
+  // Opened from the Home search button: show the list and focus the search box.
+  useEffect(() => {
+    if (!find) return;
+    setView('list');
+    const id = setTimeout(() => searchRef.current?.focus(), 350);
+    return () => clearTimeout(id);
+  }, [find]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TxnType | 'all'>('all');
 
@@ -75,6 +85,7 @@ export default function Activity() {
           }}>
           <Icon name="search" size={18} color={t.muted} />
           <TextInput
+            ref={searchRef}
             testID="search"
             value={query}
             onChangeText={setQuery}

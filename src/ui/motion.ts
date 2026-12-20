@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Keyboard, Platform } from 'react-native';
 
 /** Short vibration on phones. Silent on the web and when the device has no motor. */
 export function haptic(kind: 'light' | 'select' | 'success' = 'light') {
@@ -85,4 +85,36 @@ export function useProgress(key: unknown, ms = 700): number {
     return () => cancelAnimationFrame(raf);
   }, [key, ms, reduce]);
   return reduce ? 1 : p;
+}
+
+
+/** Height of the on-screen keyboard (0 when hidden) so layouts can lift above it. */
+export function useKeyboardInset(): number {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+      if (!vv) return;
+      const update = () => {
+        const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        setH(covered > 80 ? covered : 0);
+      };
+      vv.addEventListener('resize', update);
+      vv.addEventListener('scroll', update);
+      update();
+      return () => {
+        vv.removeEventListener('resize', update);
+        vv.removeEventListener('scroll', update);
+      };
+    }
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setH(e.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setH(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return h;
 }

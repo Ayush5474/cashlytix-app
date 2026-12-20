@@ -27,7 +27,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from './Icon';
-import { haptic, useReduceMotion } from './motion';
+import { haptic, useKeyboardInset, useReduceMotion } from './motion';
 import { radius, space, useTheme } from './theme';
 
 export const MAX_WIDTH = 720;
@@ -189,13 +189,14 @@ export function Screen({
   scroll?: boolean;
 }) {
   const t = useTheme();
+  const kb = useKeyboardInset();
   const body = (
     <View style={{ width: '100%', maxWidth: MAX_WIDTH, padding: space.lg, gap: space.lg, paddingBottom: space.xl + bottomPad }}>
       {children}
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: kb }}>
       {header}
       {scroll ? (
         <ScrollView
@@ -534,8 +535,9 @@ export function Sheet({
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardInset();
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+    <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: kb }}>
       <Animated.View entering={FadeIn.duration(200)} style={{ position: 'absolute', inset: 0, backgroundColor: t.overlay }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
       </Animated.View>

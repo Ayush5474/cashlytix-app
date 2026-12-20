@@ -45,6 +45,8 @@ export default function RootLayout() {
           <Stack.Screen name="goal-money" options={sheet} />
           <Stack.Screen name="recurring-form" options={sheet} />
           <Stack.Screen name="upgrade" options={sheet} />
+          <Stack.Screen name="alerts" options={sheet} />
+          <Stack.Screen name="profile" options={sheet} />
           <Stack.Screen name="auth" options={sheet} />
         </Stack>
         <ToastHost />

@@ -115,7 +115,7 @@ function HomeHeader({ greeting, initials, alerts }: { greeting: string; initials
         <Pressable
           testID="avatar"
           accessibilityLabel="Profile and settings"
-          onPress={() => router.navigate("/more")}
+          onPress={() => router.push("/profile")}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.primarySoft, alignItems: "center", justifyContent: "center" }}
         >
           <T weight="700" color={t.primary}>
@@ -130,14 +130,17 @@ function HomeHeader({ greeting, initials, alerts }: { greeting: string; initials
             {greeting}
           </T>
         </View>
-        <Pressable testID="home-search" accessibilityLabel="Search" onPress={() => router.push("/transactions")} style={btn}>
+        <Pressable testID="home-search" accessibilityLabel="Search" onPress={() => router.navigate({ pathname: "/transactions", params: { find: String(Date.now()) } })} style={btn}>
           <Icon name="search" size={20} color={t.text} />
         </Pressable>
-        <Pressable testID="home-bell" accessibilityLabel="Alerts" onPress={() => router.push("/accounts")} style={btn}>
+        <Pressable testID="home-bell" accessibilityLabel="Notifications" onPress={() => router.push("/alerts")} style={btn}>
           <Icon name="bell" size={20} color={t.text} />
           {alerts > 0 && (
             <View style={{ position: "absolute", top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: t.expense }} />
           )}
+        </Pressable>
+        <Pressable testID="home-settings" accessibilityLabel="Settings" onPress={() => router.navigate("/more")} style={btn}>
+          <Icon name="settings" size={20} color={t.text} />
         </Pressable>
       </View>
     </View>
