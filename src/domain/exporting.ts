@@ -1,5 +1,5 @@
 import { ACCOUNT_TYPE_LABEL } from './defaults';
-import type { Account, Category, Friend, Frequency, Group, RecurringRule, Transaction } from './types';
+import type { Account, Category, Friend, Frequency, Group, RecurringRule, Transaction, Goal } from './types';
 
 export interface BackupData {
   accounts: Account[];
@@ -7,6 +7,7 @@ export interface BackupData {
   transactions: Transaction[];
   friends: Friend[];
   groups: Group[];
+  goals?: Goal[];
   recurring: RecurringRule[];
   monthlyBudget?: number;
 }
@@ -86,6 +87,7 @@ export function parseBackup(text: string): ParsedBackup {
       friends: Array.isArray(d.friends) ? d.friends : [],
       groups: Array.isArray(d.groups) ? d.groups : [],
       recurring,
+      goals: Array.isArray(d.goals) ? d.goals : [],
       monthlyBudget: typeof d.monthlyBudget === 'number' ? d.monthlyBudget : undefined,
     },
   };

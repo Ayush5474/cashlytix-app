@@ -11,6 +11,7 @@ import { ME, computeShares, type SplitMethod } from '@/domain/split';
 import type { InvestmentKind, NeedWant, NewTransaction, PaymentMethod, TxnType } from '@/domain/types';
 import { useStore } from '@/store/useStore';
 import { Button, Chip, Field, Label, Row, Segmented, Sheet, T, Wrap, closeSheet } from '@/ui/components';
+import { CategoryTile } from '@/ui/CategoryTile';
 import { Icon } from '@/ui/Icon';
 import { OverdrawSheet } from '@/ui/OverdrawSheet';
 import { haptic } from '@/ui/motion';
@@ -234,7 +235,14 @@ export default function AddTransaction() {
               <Label>Category</Label>
               <Wrap>
                 {orderedCategories.map((c) => (
-                  <Chip key={c.id} testID={`cat-${c.id}`} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+                  <Chip
+                    key={c.id}
+                    testID={`cat-${c.id}`}
+                    label={c.name}
+                    selected={categoryId === c.id}
+                    onPress={() => setCategoryId(c.id)}
+                    leading={<CategoryTile category={c} size={24} />}
+                  />
                 ))}
               </Wrap>
             </View>

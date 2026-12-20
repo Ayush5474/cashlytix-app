@@ -14,21 +14,34 @@ import {
 } from 'react-native';
 import Animated, {
   FadeIn,
+  FadeInDown,
   SlideInDown,
   ZoomIn,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
+  withTiming,
+  Easing,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from './Icon';
-import { haptic } from './motion';
+import { haptic, useReduceMotion } from './motion';
 import { radius, space, useTheme } from './theme';
 
 export const MAX_WIDTH = 720;
 
 /* ---------- text ---------- */
+
+/** Inter in four weights. 800 and 900 use Bold, the heaviest cut we ship. */
+export function fontFor(weight: TextStyle['fontWeight'] = '400'): string {
+  const w = String(weight);
+  if (w === 'bold' || w === '700' || w === '800' || w === '900') return 'Inter_700Bold';
+  if (w === '600') return 'Inter_600SemiBold';
+  if (w === '500') return 'Inter_500Medium';
+  return 'Inter_400Regular';
+}
 
 export function T({
   children,
@@ -49,7 +62,10 @@ export function T({
 }) {
   const t = useTheme();
   return (
-    <Text testID={testID} numberOfLines={numberOfLines} style={[{ fontSize: size, fontWeight: weight, color: color ?? t.text }, style]}>
+    <Text
+      testID={testID}
+      numberOfLines={numberOfLines}
+      style={[{ fontSize: size, fontFamily: fontFor(weight), color: color ?? t.text }, size >= 28 ? { letterSpacing: -1 } : null, style]}>
       {children}
     </Text>
   );
@@ -86,13 +102,14 @@ export function Pressy({
   buzz?: boolean;
 }) {
   const s = useSharedValue(1);
+  const reduce = useReduceMotion();
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
     <APressable
       accessibilityRole="button"
       {...rest}
       onPressIn={() => {
-        s.value = withSpring(scaleTo, { damping: 16, stiffness: 420 });
+        if (!reduce) s.value = withSpring(scaleTo, { damping: 16, stiffness: 420 });
       }}
       onPressOut={() => {
         s.value = withSpring(1, { damping: 14, stiffness: 320 });
@@ -197,7 +214,19 @@ export function Screen({
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
-    <View style={[{ backgroundColor: t.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md }, style]}>
+    <View
+      style={[
+        {
+          backgroundColor: t.surface,
+          borderRadius: radius.lg,
+          padding: space.lg,
+          gap: space.md,
+          borderWidth: 1,
+          borderColor: t.border,
+          boxShadow: t.cardShadow,
+        },
+        style,
+      ]}>
       {children}
     </View>
   );
@@ -218,7 +247,19 @@ export function Divider() {
 
 /** Fades and slides up when it first appears; stagger with `index`. */
 export function Reveal({ children, index = 0 }: { children: ReactNode; index?: number }) {
-  return <Animated.View entering={FadeIn.delay(Math.min(index, 8) * 45).duration(320)}>{children}</Animated.View>;
+  const reduce = useReduceMotion();
+  // Driven by a shared value (not the `entering` prop) so layout never flips to absolute on web.
+  const p = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (reduce) {
+      p.value = 1;
+      return;
+    }
+    p.value = withDelay(Math.min(index, 8) * 70, withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduce]);
+  const style = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * 14 }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /* ---------- controls ---------- */
@@ -229,12 +270,15 @@ export function Chip({
   onPress,
   color,
   testID,
+  leading,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   color?: string;
   testID?: string;
+  /** Optional icon drawn before the label. */
+  leading?: ReactNode;
 }) {
   const t = useTheme();
   const bg = color ?? t.primary;
@@ -245,11 +289,16 @@ export function Chip({
       buzz={false}
       accessibilityState={{ selected: !!selected }}
       style={{
-        paddingHorizontal: 14,
-        paddingVertical: 9,
-        borderRadius: radius.pill,
-        backgroundColor: selected ? bg : t.surface,
+        paddingHorizontal: 16,
+        minHeight: 44,
+        justifyContent: 'center',
+        borderRadius: radius.chip,
+        backgroundColor: selected ? bg : t.track,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
       }}>
+      {leading}
       <T size={14} weight="600" color={selected ? t.onPrimary : t.text}>
         {label}
       </T>
@@ -456,32 +505,9 @@ export function Empty({ title, hint, action }: { title: string; hint: string; ac
   );
 }
 
-export function Fab({ onPress, label = 'Add transaction' }: { onPress: () => void; label?: string }) {
-  const t = useTheme();
-  return (
-    <Animated.View entering={ZoomIn.delay(250).springify()} style={{ position: 'absolute', right: 20, bottom: 18 }}>
-      <Pressy
-        testID="fab-add"
-        accessibilityLabel={label}
-        onPress={onPress}
-        scaleTo={0.9}
-        style={{
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: t.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-          shadowColor: '#000',
-          shadowOpacity: 0.22,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 5 },
-          elevation: 6,
-        }}>
-        <Icon name="plus" size={28} color={t.onPrimary} />
-      </Pressy>
-    </Animated.View>
-  );
+/** The add button now lives in the tab bar, so screens no longer draw a floating one. */
+export function Fab(_props: { onPress: () => void; label?: string }) {
+  return null;
 }
 
 /* ---------- bottom sheet ---------- */

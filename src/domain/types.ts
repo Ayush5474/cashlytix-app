@@ -28,10 +28,20 @@ export interface Account {
 /** Saved = Saving and Investment categories. Custom categories are need or want only. */
 export type CategoryGroup = 'need' | 'want' | 'saved';
 
+export type CategoryIconKey =
+  | 'food' | 'transport' | 'shopping' | 'bills' | 'entertainment' | 'investment' | 'rent' | 'health' | 'education'
+  | 'gifts' | 'travel' | 'mobile' | 'fuel' | 'cafe' | 'fitness' | 'goal' | 'groceries' | 'other';
+export type CategoryColorKey = 'orange' | 'blue' | 'pink' | 'yellow' | 'purple' | 'green' | 'teal' | 'red';
+
 export interface Category {
   id: string;
   name: string;
   group: CategoryGroup;
+  /** Symbol and colour shown everywhere. Older categories get defaults from `categoryStyle`. */
+  icon?: CategoryIconKey;
+  color?: CategoryColorKey;
+  /** Warn when this month's spending passes 80% of the budget. */
+  alertAt80?: boolean;
   /** Optional monthly budget in paise. */
   budget?: number;
   isDefault: boolean;
@@ -120,4 +130,32 @@ export type NewTransaction = Omit<Transaction, 'id' | 'createdAt'>;
 export interface Period {
   from?: string;
   to?: string;
+}
+
+/** One deposit into (positive) or withdrawal from (negative) a savings jar. */
+export interface GoalEntry {
+  id: string;
+  date: string;
+  /** Paise. Negative for a withdrawal. */
+  amount: number;
+  /** The transaction created in an account for this entry, if money was moved. */
+  txnId?: string;
+}
+
+/** A savings jar. */
+export interface Goal {
+  id: string;
+  name: string;
+  icon: CategoryIconKey;
+  color: CategoryColorKey;
+  /** Paise. */
+  target: number;
+  targetDate?: string;
+  linkedAccountId?: string;
+  entries: GoalEntry[];
+  /** Highest milestone already celebrated: 0, 25, 50, 75 or 100. */
+  celebrated?: number;
+  archived?: boolean;
+  createdAt: string;
+  updatedAt?: string;
 }

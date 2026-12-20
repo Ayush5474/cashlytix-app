@@ -18,7 +18,7 @@ export default function Backup() {
     const s = useStore.getState();
     return {
       accounts: s.accounts, categories: s.categories, transactions: s.transactions,
-      friends: s.friends, groups: s.groups, recurring: s.recurring, monthlyBudget: s.monthlyBudget,
+      friends: s.friends, groups: s.groups, recurring: s.recurring, goals: s.goals, monthlyBudget: s.monthlyBudget,
     };
   };
 

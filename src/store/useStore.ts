@@ -13,6 +13,8 @@ import type {
   Account,
   Category,
   Friend,
+  Goal,
+  GoalEntry,
   Group,
   NewTransaction,
   PaymentMethod,
@@ -27,6 +29,8 @@ export interface Settings {
   theme: ThemeMode;
   /** Pro preview switch. Real purchases come with accounts and billing. */
   pro: boolean;
+  /** First name shown in the Home greeting. */
+  name?: string;
 }
 
 interface Data {
@@ -36,6 +40,7 @@ interface Data {
   friends: Friend[];
   groups: Group[];
   recurring: RecurringRule[];
+  goals: Goal[];
   monthlyBudget?: number;
   monthlyBudgetUpdatedAt?: string;
   /** Deleted records, so a delete reaches other devices when syncing. */
@@ -68,9 +73,14 @@ interface Actions {
   deleteGroup: (id: string) => void;
 
   addCategory: (name: string, group: Category['group']) => string;
-  updateCategory: (id: string, patch: Partial<Pick<Category, 'name' | 'group' | 'budget'>>) => void;
+  updateCategory: (id: string, patch: Partial<Pick<Category, 'name' | 'group' | 'budget' | 'icon' | 'color' | 'alertAt80'>>) => void;
   /** Custom categories only; their transactions move to "Other". */
   deleteCategory: (id: string) => boolean;
+  addGoal: (g: Omit<Goal, 'id' | 'createdAt' | 'entries'>) => string;
+  updateGoal: (id: string, patch: Partial<Omit<Goal, 'id' | 'createdAt'>>) => void;
+  deleteGoal: (id: string) => void;
+  /** Adds a deposit (positive) or withdrawal (negative) to a jar. */
+  addGoalEntry: (goalId: string, entry: Omit<GoalEntry, 'id'>) => void;
   setMonthlyBudget: (paise: number | undefined) => void;
 
   addRecurring: (r: Omit<RecurringRule, 'id' | 'createdAt'>) => string;
@@ -118,6 +128,7 @@ const initial: Data = {
   friends: [],
   groups: [],
   recurring: [],
+  goals: [],
   monthlyBudget: undefined,
   monthlyBudgetUpdatedAt: undefined,
   deleted: {},
@@ -246,6 +257,23 @@ export const useStore = create<State>()(
         }));
       },
 
+      addGoal: (g) => {
+        const id = `goal_${uid()}`;
+        const at = now();
+        set((s) => ({ goals: [...s.goals, { ...g, id, entries: [], createdAt: at, updatedAt: at }] }));
+        return id;
+      },
+      updateGoal: (id, patch) =>
+        set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch, updatedAt: now() } : g)) })),
+      deleteGoal: (id) =>
+        set((s) => ({ goals: s.goals.filter((g) => g.id !== id), deleted: withTombstones(s.deleted, 'goal', [id]) })),
+      addGoalEntry: (goalId, entry) =>
+        set((s) => ({
+          goals: s.goals.map((g) =>
+            g.id === goalId ? { ...g, entries: [...g.entries, { ...entry, id: uid() }], updatedAt: now() } : g,
+          ),
+        })),
+
       addCategory: (name, group) => {
         const id = `c_${uid()}`;
         set((s) => ({
@@ -327,6 +355,7 @@ export const useStore = create<State>()(
           gone('friend', s.friends, d.friends);
           gone('group', s.groups, d.groups);
           gone('recurring', s.recurring, d.recurring);
+          gone('goal', s.goals, d.goals ?? []);
           return {
             accounts: stamp(d.accounts) as Account[],
             categories: stamp(d.categories) as Category[],
@@ -334,6 +363,7 @@ export const useStore = create<State>()(
             friends: stamp(d.friends) as Friend[],
             groups: stamp(d.groups) as Group[],
             recurring: stamp(d.recurring) as RecurringRule[],
+            goals: stamp(d.goals ?? []) as Goal[],
             monthlyBudget: d.monthlyBudget,
             monthlyBudgetUpdatedAt: at,
             deleted,
@@ -350,6 +380,7 @@ export const useStore = create<State>()(
           friends: d.friends,
           groups: d.groups,
           recurring: d.recurring,
+          goals: d.goals ?? [],
           monthlyBudget: d.monthlyBudget,
           monthlyBudgetUpdatedAt: d.monthlyBudgetUpdatedAt,
           deleted: d.deleted,
@@ -363,6 +394,7 @@ export const useStore = create<State>()(
           deleted = withTombstones(deleted, 'friend', s.friends.map((x) => x.id));
           deleted = withTombstones(deleted, 'group', s.groups.map((x) => x.id));
           deleted = withTombstones(deleted, 'recurring', s.recurring.map((x) => x.id));
+          deleted = withTombstones(deleted, 'goal', s.goals.map((x) => x.id));
           deleted = withTombstones(deleted, 'category', s.categories.filter((c) => !c.isDefault).map((x) => x.id));
           const at = now();
           return {
@@ -388,6 +420,7 @@ export const useStore = create<State>()(
         friends: s.friends,
         groups: s.groups,
         recurring: s.recurring,
+        goals: s.goals,
         monthlyBudget: s.monthlyBudget,
         monthlyBudgetUpdatedAt: s.monthlyBudgetUpdatedAt,
         deleted: s.deleted,

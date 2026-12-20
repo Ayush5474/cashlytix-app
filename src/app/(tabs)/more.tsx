@@ -5,7 +5,7 @@ import { Switch, View } from 'react-native';
 import { useStore, type ThemeMode } from '@/store/useStore';
 import { syncConfigured } from '@/sync/config';
 import { signOut, syncNow, useSyncStatus } from '@/sync/useSync';
-import { Button, Card, Chip, Divider, Header, NavRow, Screen, SectionTitle, T, Wrap } from '@/ui/components';
+import { Button, Card, Chip, Divider, Field, Header, NavRow, Screen, SectionTitle, T, Wrap } from '@/ui/components';
 import { showToast } from '@/ui/toast';
 import { useTheme } from '@/ui/theme';
 
@@ -26,6 +26,8 @@ export default function More() {
   return (
     <Screen header={<Header title="More" />}>
       <Card style={{ gap: 0 }}>
+        <NavRow title="Savings jars" subtitle="Goals you are saving for" onPress={() => router.push('/goals')} testID="go-goals" />
+        <Divider />
         <NavRow title="Budgets" subtitle="Monthly and per-category limits" onPress={() => router.push('/budgets')} testID="go-budgets" />
         <Divider />
         <NavRow title="Recurring entries" subtitle="Rent, EMIs, SIPs, salary" onPress={() => router.push('/recurring')} testID="go-recurring" />
@@ -62,6 +64,17 @@ export default function More() {
             <Button testID="open-auth" label={sync.loading ? 'Checking…' : 'Log in or sign up'} disabled={sync.loading} onPress={() => router.push('/auth')} />
           </>
         )}
+      </Card>
+
+      <Card>
+        <SectionTitle>Your profile</SectionTitle>
+        <Field
+          testID="profile-name"
+          label="Your name"
+          value={settings.name ?? ''}
+          onChangeText={(v) => setSettings({ name: v })}
+          placeholder="Shown in the Home greeting"
+        />
       </Card>
 
       <Card>

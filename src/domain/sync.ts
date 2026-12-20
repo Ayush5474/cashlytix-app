@@ -1,4 +1,4 @@
-import type { Account, Category, Friend, Group, RecurringRule, Transaction } from './types';
+import type { Account, Category, Friend, Goal, Group, RecurringRule, Transaction } from './types';
 
 /** Everything that is synced between devices. Device settings (theme, plan preview) are not. */
 export interface SyncData {
@@ -8,13 +8,15 @@ export interface SyncData {
   friends: Friend[];
   groups: Group[];
   recurring: RecurringRule[];
+  /** Savings jars. Missing in copies saved before jars existed. */
+  goals?: Goal[];
   monthlyBudget?: number;
   monthlyBudgetUpdatedAt?: string;
   /** Tombstones: "kind:id" -> when it was deleted. Lets a delete on one device reach the others. */
   deleted: Record<string, string>;
 }
 
-export type EntityKind = 'account' | 'category' | 'transaction' | 'friend' | 'group' | 'recurring';
+export type EntityKind = 'account' | 'category' | 'transaction' | 'friend' | 'group' | 'recurring' | 'goal';
 
 export const tombstoneKey = (kind: EntityKind, id: string) => `${kind}:${id}`;
 
@@ -25,6 +27,7 @@ export const emptySyncData = (): SyncData => ({
   friends: [],
   groups: [],
   recurring: [],
+  goals: [],
   deleted: {},
 });
 
@@ -82,6 +85,7 @@ export function mergeData(a: SyncData, b: SyncData): SyncData {
     transactions: mergeList('transaction', a.transactions, b.transactions, deleted),
     friends: mergeList('friend', a.friends, b.friends, deleted),
     groups: mergeList('group', a.groups, b.groups, deleted),
+    goals: mergeList('goal', a.goals ?? [], b.goals ?? [], deleted),
     // The next due date only ever moves forward, so two devices never log the same entry twice.
     recurring: mergeList('recurring', a.recurring, b.recurring, deleted, (winner, x, y) => ({
       ...winner,
@@ -107,6 +111,7 @@ function normalize(d: SyncData) {
     friends: sort(d.friends),
     groups: sort(d.groups),
     recurring: sort(d.recurring),
+    goals: sort(d.goals ?? []),
     monthlyBudget: d.monthlyBudget ?? null,
     monthlyBudgetUpdatedAt: d.monthlyBudgetUpdatedAt ?? null,
     deleted: Object.fromEntries(Object.entries(d.deleted).sort(([x], [y]) => x.localeCompare(y))),

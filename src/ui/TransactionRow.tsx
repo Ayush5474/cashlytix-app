@@ -8,6 +8,7 @@ import { effectiveExpense } from '@/domain/split';
 import type { Transaction } from '@/domain/types';
 import { useStore } from '@/store/useStore';
 
+import { CategoryTile } from './CategoryTile';
 import { Pressy, T } from './components';
 import { Icon } from './Icon';
 import { showToast } from './toast';
@@ -68,6 +69,18 @@ export function TransactionRow({ txn, swipe = true }: { txn: Transaction; swipe?
     if (removed) showToast('Transaction deleted', { label: 'Undo', onPress: () => restoreTransaction(removed) });
   };
 
+  const cat = categories.find((c) => c.id === txn.categoryId);
+  const leading =
+    txn.type === 'expense' ? (
+      <CategoryTile category={cat ?? { id: 'other' }} circle size={42} />
+    ) : txn.type === 'income' ? (
+      <CategoryTile icon="investment" color="green" circle size={42} />
+    ) : txn.type === 'transfer' ? (
+      <CategoryTile icon="other" color="blue" circle size={42} />
+    ) : (
+      <CategoryTile icon="gifts" color="purple" circle size={42} />
+    );
+
   const row = (
     <Pressy
       testID={`txn-${txn.id}`}
@@ -81,6 +94,7 @@ export function TransactionRow({ txn, swipe = true }: { txn: Transaction; swipe?
         paddingVertical: 12,
         backgroundColor: t.bg,
       }}>
+      {leading}
       <View style={{ flex: 1, gap: 2 }}>
         <T weight="700" numberOfLines={1}>
           {title}

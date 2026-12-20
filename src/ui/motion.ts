@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 /** Short vibration on phones. Silent on the web and when the device has no motor. */
 export function haptic(kind: 'light' | 'select' | 'success' = 'light') {
@@ -14,13 +14,41 @@ export function haptic(kind: 'light' | 'select' | 'success' = 'light') {
   }
 }
 
+/** True when the system asks for less motion. Animations then jump straight to their final state. */
+export function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(() =>
+    Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window === 'undefined' || !window.matchMedia) return;
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const on = () => setReduce(mq.matches);
+      mq.addEventListener?.('change', on);
+      return () => mq.removeEventListener?.('change', on);
+    }
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => sub.remove();
+  }, []);
+  return reduce;
+}
+
 const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
 
 /** Counts from the previous value to `target`, so balances roll instead of jumping. */
-export function useCountUp(target: number, ms = 700): number {
+export function useCountUp(target: number, ms = 600): number {
+  const reduce = useReduceMotion();
   const [value, setValue] = useState(0);
   const current = useRef(0);
   useEffect(() => {
+    if (reduce) {
+      current.current = target;
+      setValue(target);
+      return;
+    }
     const from = current.current;
     const start = Date.now();
     let raf = 0;
@@ -32,14 +60,19 @@ export function useCountUp(target: number, ms = 700): number {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, ms]);
+  }, [target, ms, reduce]);
   return Math.round(value);
 }
 
 /** 0 to 1 over `ms`, restarting whenever `key` changes. Drives chart and bar draw-in. */
 export function useProgress(key: unknown, ms = 700): number {
+  const reduce = useReduceMotion();
   const [p, setP] = useState(0);
   useEffect(() => {
+    if (reduce) {
+      setP(1);
+      return;
+    }
     const start = Date.now();
     let raf = 0;
     const tick = () => {
@@ -50,6 +83,6 @@ export function useProgress(key: unknown, ms = 700): number {
     setP(0);
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [key, ms]);
-  return p;
+  }, [key, ms, reduce]);
+  return reduce ? 1 : p;
 }

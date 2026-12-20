@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useStore } from '@/store/useStore';
+import { CategoryTile } from '@/ui/CategoryTile';
 import { Button, Divider, Header, NavRow, Screen, T } from '@/ui/components';
 import { groupColor, useTheme } from '@/ui/theme';
 
@@ -22,9 +23,12 @@ export default function Categories() {
               subtitle={c.isDefault ? 'Built-in' : 'Custom'}
               onPress={() => router.push({ pathname: '/category-form', params: { id: c.id } })}
               right={
-                <T size={13} weight="700" color={groupColor(t, c.group)}>
-                  {GROUP_LABEL[c.group]}
-                </T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <T size={13} weight="700" color={groupColor(t, c.group)}>
+                    {GROUP_LABEL[c.group]}
+                  </T>
+                  <CategoryTile category={c} size={36} />
+                </View>
               }
             />
           </View>

@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { monthBudgets } from "@/domain/budgets";
 import { PERIOD_OPTIONS, periodFor, type PeriodId } from "@/domain/dates";
 import { accountBalance, totalBalance } from "@/domain/ledger";
+import { changeThisMonth, goalPercent, goalSaved, jarSavedInPeriod, netWorthSeries, type NetRange } from "@/domain/goals";
 import {
   buildInsights,
   forAccount,
@@ -43,6 +45,10 @@ import {
   useAccountFilter,
 } from "@/ui/AccountUi";
 import { Icon } from "@/ui/Icon";
+import { CategoryTile } from "@/ui/CategoryTile";
+import { SavingsJar } from "@/ui/Jar";
+import { NetWorthCard } from "@/ui/NetWorth";
+import { formatCompactINR } from "@/domain/money";
 import { useCountUp, useProgress } from "@/ui/motion";
 import { TransactionRow } from "@/ui/TransactionRow";
 import { groupColor, radius, useTheme } from "@/ui/theme";
@@ -79,6 +85,65 @@ function Bar({
   );
 }
 
+function HomeHeader({ greeting, initials, alerts }: { greeting: string; initials: string; alerts: number }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const btn = {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    backgroundColor: t.surface,
+    borderWidth: 1,
+    borderColor: t.border,
+  };
+  return (
+    <View style={{ alignItems: "center", paddingTop: insets.top }}>
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 720,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: 4,
+        }}
+      >
+        <Pressable
+          testID="avatar"
+          accessibilityLabel="Profile and settings"
+          onPress={() => router.navigate("/more")}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.primarySoft, alignItems: "center", justifyContent: "center" }}
+        >
+          <T weight="700" color={t.primary}>
+            {initials}
+          </T>
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <T size={12} color={t.muted}>
+            Welcome back
+          </T>
+          <T size={18} weight="700" numberOfLines={1} testID="greeting">
+            {greeting}
+          </T>
+        </View>
+        <Pressable testID="home-search" accessibilityLabel="Search" onPress={() => router.push("/transactions")} style={btn}>
+          <Icon name="search" size={20} color={t.text} />
+        </Pressable>
+        <Pressable testID="home-bell" accessibilityLabel="Alerts" onPress={() => router.push("/accounts")} style={btn}>
+          <Icon name="bell" size={20} color={t.text} />
+          {alerts > 0 && (
+            <View style={{ position: "absolute", top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: t.expense }} />
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export default function Dashboard() {
   const t = useTheme();
   const accounts = useStore((s) => s.accounts);
@@ -91,6 +156,10 @@ export default function Dashboard() {
   const [periodId, setPeriodId] = useState<PeriodId>("this_month");
   const [selected, setSelected] = useState<string | null>(null);
   const [chartMonths, setChartMonths] = useState<6 | 12>(6);
+  const [range, setRange] = useState<NetRange>("1M");
+  const [allCats, setAllCats] = useState(false);
+  const goals = useStore((s) => s.goals);
+  const userName = useStore((s) => s.settings.name);
   const filterAccount = useAccountFilter();
   const filterId = filterAccount?.id ?? null;
   const scoped = useMemo(
@@ -150,6 +219,33 @@ export default function Dashboard() {
     () => lowBalanceAccounts(accounts, transactions),
     [accounts, transactions],
   );
+
+  const monthPeriod = useMemo(() => periodFor("this_month"), []);
+  const monthSummary = useMemo(() => summarize(scoped, monthPeriod), [scoped, monthPeriod]);
+  const monthNws = useMemo(() => needWantSaved(scoped, categories, monthPeriod), [scoped, categories, monthPeriod]);
+  const monthSaved = monthNws.saved + (filterId ? 0 : jarSavedInPeriod(goals, transactions, monthPeriod));
+  const monthCats = useMemo(() => spendByCategory(scoped, categories, monthPeriod), [scoped, categories, monthPeriod]);
+  const series = useMemo(
+    () => netWorthSeries(accounts, transactions, range, todayISO(), filterAccount),
+    [accounts, transactions, range, filterAccount],
+  );
+  const netValue = filterAccount ? accountBalance(filterAccount, transactions) : totalBalance(accounts, transactions);
+  const netChange = useMemo(
+    () => changeThisMonth(accounts, transactions, todayISO(), filterAccount),
+    [accounts, transactions, filterAccount],
+  );
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const initials =
+    (userName ?? "")
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "C";
+  const monthName = new Date().toLocaleString("en-IN", { month: "short" });
+  const activeJars = goals.filter((g) => !g.archived);
 
   const goAdd = () => router.push("/add");
 
@@ -215,48 +311,30 @@ export default function Dashboard() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen header={<Header title="Cashlytix" />} bottomPad={90}>
-        <Reveal>
-          <View style={{ gap: 4 }}>
-            <T size={14} weight="600" color={t.muted}>
-              {filterAccount
-                ? `${filterAccount.name} balance`
-                : "Total balance"}
-            </T>
-            <T size={42} weight="800" style={{ letterSpacing: -1 }}>
-              {formatINR(balance)}
-            </T>
-            <T
-              size={14}
-              weight="700"
-              color={summary.net >= 0 ? t.income : t.expense}
-            >
-              {formatINR(summary.net, { sign: true })}{" "}
-              <T size={14} color={t.muted}>
-                {PERIOD_OPTIONS.find(
-                  (p) => p.id === periodId,
-                )?.label.toLowerCase()}
-              </T>
-            </T>
-          </View>
-        </Reveal>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {PERIOD_OPTIONS.map((p) => (
-            <Chip
-              key={p.id}
-              label={p.label}
-              selected={periodId === p.id}
-              onPress={() => setPeriodId(p.id)}
-            />
-          ))}
-        </ScrollView>
-
+      <Screen
+        header={
+          <HomeHeader
+            greeting={`${greeting}${userName ? `, ${userName.trim().split(" ")[0]}` : ""}`}
+            initials={initials}
+            alerts={low.length}
+          />
+        }
+        bottomPad={90}
+      >
         <AccountChips />
+
+        <View>
+          <NetWorthCard
+            label={filterAccount ? filterAccount.name : "Net worth"}
+            value={netValue}
+            change={netChange}
+            series={series}
+            range={range}
+            onRange={setRange}
+            animKey={`${range}:${filterId}`}
+          />
+        </View>
+
 
         {low.map(({ account, balance: b }) => (
           <Reveal key={account.id}>
@@ -297,20 +375,39 @@ export default function Dashboard() {
 
         <Reveal index={1}>
           <Row style={{ alignItems: "stretch" }}>
-            <Card style={{ flex: 1, gap: 4 }}>
+            <Card style={{ flex: 1, gap: 6 }}>
               <T size={13} weight="600" color={t.muted}>
-                Income
+                Spent · {monthName}
               </T>
-              <T size={19} weight="800" color={t.income} numberOfLines={1}>
-                {formatINR(summary.income)}
+              <T size={22} weight="700" numberOfLines={1} testID="stat-spent">
+                {formatINR(monthSummary.expenses)}
               </T>
+              {!filterId && budgets.overall ? (
+                <>
+                  <Bar ratio={budgets.overall.ratio} color={levelColor(budgets.overall.level)} height={6} />
+                  <T size={12} color={t.muted}>
+                    {Math.round(budgets.overall.ratio * 100)}% of budget
+                  </T>
+                </>
+              ) : (
+                <Pressable onPress={() => router.push("/budgets")}>
+                  <T size={12} weight="600" color={t.primary}>
+                    {filterId ? "This account only" : "Set a budget"}
+                  </T>
+                </Pressable>
+              )}
             </Card>
-            <Card style={{ flex: 1, gap: 4 }}>
+            <Card style={{ flex: 1, gap: 6 }}>
               <T size={13} weight="600" color={t.muted}>
-                Spent
+                Saved · {monthName}
               </T>
-              <T size={19} weight="800" numberOfLines={1}>
-                {formatINR(summary.expenses)}
+              <T size={22} weight="700" color={t.saved} numberOfLines={1} testID="stat-saved">
+                {formatINR(monthSaved)}
+              </T>
+              <T size={12} color={t.muted}>
+                {monthSummary.income > 0
+                  ? `${Math.max(0, Math.round((monthSaved / monthSummary.income) * 100))}% savings rate`
+                  : "Add income to see your rate"}
               </T>
             </Card>
           </Row>
@@ -412,8 +509,108 @@ export default function Dashboard() {
             <InsightCards lines={insights} />
 
             <Reveal index={3}>
+              <View style={{ gap: 12 }} testID="top-categories">
+                <SectionTitle
+                  right={
+                    <Pressable onPress={() => setAllCats((v) => !v)} hitSlop={8} testID="see-all-cats">
+                      <T size={13} weight="700" color={t.primary}>
+                        {allCats ? "Show less" : "See all"}
+                      </T>
+                    </Pressable>
+                  }
+                >
+                  Top categories
+                </SectionTitle>
+                {monthCats.length === 0 ? (
+                  <T color={t.muted}>Your biggest categories will show up here.</T>
+                ) : allCats ? (
+                  monthCats.map((c) => (
+                    <Row key={c.categoryId} style={{ justifyContent: "space-between" }}>
+                      <CategoryTile category={categories.find((x) => x.id === c.categoryId) ?? { id: "other" }} size={40} />
+                      <T style={{ flex: 1 }} weight="600">
+                        {c.name}
+                      </T>
+                      <T weight="700">{formatINR(c.amount)}</T>
+                    </Row>
+                  ))
+                ) : (
+                  <Row style={{ alignItems: "flex-start" }}>
+                    {monthCats.slice(0, 4).map((c) => (
+                      <View key={c.categoryId} style={{ flex: 1, alignItems: "center", gap: 6 }} testID={`topcat-${c.name}`}>
+                        <CategoryTile category={categories.find((x) => x.id === c.categoryId) ?? { id: "other" }} size={52} />
+                        <T size={12} weight="600" numberOfLines={1}>
+                          {c.name}
+                        </T>
+                        <T size={12} color={t.muted} numberOfLines={1}>
+                          {formatCompactINR(c.amount)}
+                        </T>
+                      </View>
+                    ))}
+                  </Row>
+                )}
+              </View>
+            </Reveal>
+
+            <Reveal index={4}>
+              <View style={{ gap: 12 }} testID="jars-section">
+                <SectionTitle
+                  right={
+                    <Pressable onPress={() => router.push("/goals")} hitSlop={8} testID="see-all-jars">
+                      <T size={13} weight="700" color={t.primary}>
+                        {activeJars.length > 0 ? "See all" : "+ Add jar"}
+                      </T>
+                    </Pressable>
+                  }
+                >
+                  Savings jars
+                </SectionTitle>
+                {activeJars.length === 0 ? (
+                  <Pressable onPress={() => router.push("/goal-form")} testID="empty-jars">
+                    <Card>
+                      <T weight="700">Start your first savings jar</T>
+                      <T size={13} color={t.muted}>
+                        Save for a trip, a gadget or a rainy day and watch the jar fill up.
+                      </T>
+                    </Card>
+                  </Pressable>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+                    {activeJars.map((g) => (
+                      <Pressable key={g.id} testID={`jar-${g.name}`} onPress={() => router.push("/goals")}>
+                        <Card style={{ width: 150, alignItems: "center", gap: 6 }}>
+                          <SavingsJar percent={goalPercent(g)} color={g.color} size={72} />
+                          <T weight="700" numberOfLines={1}>
+                            {g.name}
+                          </T>
+                          <T size={12} color={t.muted}>
+                            {formatCompactINR(goalSaved(g))} / {formatCompactINR(g.target)}
+                          </T>
+                        </Card>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+            </Reveal>
+
+            <Reveal index={3}>
               <Card>
                 <SectionTitle>Where it went</SectionTitle>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {PERIOD_OPTIONS.map((p) => (
+            <Chip
+              key={p.id}
+              label={p.label}
+              selected={periodId === p.id}
+              onPress={() => setPeriodId(p.id)}
+            />
+          ))}
+        </ScrollView>
+
                 {byCategory.length === 0 ? (
                   <T color={t.muted}>No spending in this period.</T>
                 ) : (
