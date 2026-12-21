@@ -40,7 +40,7 @@ export const SWATCH: Record<CategoryColorKey, { light: { bg: string; fg: string 
   yellow: { light: { bg: '#FEF3C7', fg: '#B45309' }, dark: { bg: 'rgba(250,204,21,0.16)', fg: '#FACC15' } },
   purple: { light: { bg: '#EDE9FE', fg: '#6D28D9' }, dark: { bg: 'rgba(167,139,250,0.16)', fg: '#A78BFA' } },
   green: { light: { bg: '#DCFCE7', fg: '#15803D' }, dark: { bg: 'rgba(74,222,128,0.16)', fg: '#4ADE80' } },
-  teal: { light: { bg: '#CCFBF1', fg: '#0F766E' }, dark: { bg: 'rgba(45,212,191,0.16)', fg: '#2DD4BF' } },
+  teal: { light: { bg: '#DDF1E5', fg: '#168A4A' }, dark: { bg: 'rgba(52,199,123,0.16)', fg: '#34C77B' } },
   red: { light: { bg: '#FEE2E2', fg: '#B91C1C' }, dark: { bg: 'rgba(248,113,113,0.16)', fg: '#F87171' } },
 };
 

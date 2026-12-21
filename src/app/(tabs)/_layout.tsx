@@ -30,7 +30,7 @@ function AddButton({ desktop }: { desktop: boolean }) {
           gap: 8,
           marginTop: desktop ? 0 : -22,
           transform: [{ scale: pressed ? 0.94 : 1 }],
-          boxShadow: t.isDark ? `0 0 24px ${t.glow}` : '0 8px 20px rgba(15,118,110,0.35)',
+          boxShadow: t.isDark ? `0 0 24px ${t.glow}` : '0 8px 20px rgba(22,138,74,0.35)',
         })}>
         <Icon name="plus" size={26} color={t.isDark ? t.onPrimary : '#FFFFFF'} />
       </Pressable>
@@ -41,8 +41,11 @@ function AddButton({ desktop }: { desktop: boolean }) {
 export default function TabsLayout() {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const desktop = Platform.OS === 'web' && width >= 900;
-  const floating = t.isDark && !desktop;
+  // The bar always sits at the bottom. On wide web screens it becomes a centred floating pill.
+  const desktop = false;
+  const wide = Platform.OS === 'web' && width >= 700;
+  const floating = t.isDark || wide;
+  const barSide = wide ? Math.max(14, (width - 560) / 2) : 14;
   const tab = (title: string, icon: IconName) => ({
     title,
     tabBarIcon: ({ color }: { color: unknown }) => <Icon name={icon} color={color as string} />,
@@ -53,12 +56,13 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: 'below-icon',
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.faint,
         tabBarPosition: desktop ? 'left' : 'bottom',
         tabBarVariant: desktop ? 'material' : 'uikit',
         tabBarStyle: {
-          backgroundColor: floating ? 'rgba(18,24,33,0.72)' : t.surface,
+          backgroundColor: floating ? (t.isDark ? 'rgba(17,24,21,0.78)' : 'rgba(255,255,255,0.92)') : t.surface,
           borderTopColor: t.border,
           borderRightColor: t.border,
           ...(desktop ? { width: 224, paddingTop: 12 } : {}),
@@ -66,13 +70,14 @@ export default function TabsLayout() {
           ...(floating
             ? {
                 position: 'absolute',
-                left: 14,
-                right: 14,
+                left: barSide,
+                right: barSide,
                 bottom: 12,
                 borderRadius: 28,
                 borderWidth: 1,
                 borderColor: t.glassBorder,
                 borderTopColor: t.glassBorder,
+                boxShadow: t.isDark ? 'none' : '0 8px 28px rgba(14,26,20,0.12)',
                 overflow: 'visible',
                 ...glass,
               }
